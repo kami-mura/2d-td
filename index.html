@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#263d30">
+  <meta name="description" content="在《萌芽守卫》的三道森林防线布置植物塔，挡住疾行虫与重甲虫。另有独立的清障演示。">
+  <link rel="canonical" href="https://tower.vocabtool.com/">
+  <title>萌芽守卫 · 2D 塔防</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="data.js"></script>
+  <script defer src="engine.js"></script>
+  <script defer src="graphics.js"></script>
+  <script defer src="main.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <button id="home" class="brand" type="button">
+        <span class="brand-mark" aria-hidden="true"></span><span>萌芽守卫</span>
+      </button>
+      <div class="header-actions">
+        <button id="help" class="text-button" type="button">玩法</button>
+        <button id="settings" class="text-button" type="button">音量</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section id="menu" class="screen">
+      <div class="hero">
+        <div class="hero-art"></div>
+        <div class="hero-content">
+          <p class="hero-kicker">一款森林塔防游戏</p>
+          <h1>萌芽守卫</h1>
+          <p class="hero-description">在虫群路线上布置植物塔。选择时机清理障碍，为守护树苗腾出更多塔位。</p>
+          <div class="hero-actions">
+            <button id="play" class="button primary" type="button">开始战役</button>
+            <button id="demo" class="button hero-secondary" type="button">清障演示</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="levels" class="screen" hidden>
+      <div class="select-heading">
+        <div>
+          <h1>选择关卡</h1>
+          <p>通过当前关卡后解锁下一关。</p>
+        </div>
+        <button id="levels-demo" class="button secondary" type="button">清障演示</button>
+      </div>
+      <div id="level-cards" class="level-cards"></div>
+    </section>
+
+    <section id="battle" class="screen" hidden>
+      <div class="battle-heading">
+        <div class="battle-title">
+          <span id="level-number" class="level-number"></span>
+          <h1 id="battle-title"></h1>
+        </div>
+        <button id="pause" class="button secondary small" type="button"><span class="pause-icon" aria-hidden="true"></span>暂停</button>
+      </div>
+      <div class="hud" aria-label="战斗资源">
+        <div class="stat"><span class="token gold" aria-hidden="true">●</span><div><span>金币</span><strong id="gold">260</strong></div></div>
+        <div class="stat"><span class="token life" aria-hidden="true">♥</span><div><span>树苗生命</span><strong id="hp">10</strong></div></div>
+        <div class="stat"><span class="token wave" aria-hidden="true">≋</span><div><span>波次</span><strong id="wave">1 / 6</strong></div></div>
+        <div class="stat"><span class="token score" aria-hidden="true">✦</span><div><span>得分</span><strong id="score">0</strong></div></div>
+      </div>
+      <div class="battle-grid">
+        <div class="map-column">
+          <div class="board">
+            <canvas id="map" width="1024" height="576" aria-label="塔防地图，16 列 9 行"></canvas>
+          </div>
+          <div class="map-legend">
+            <span><i class="legend grass"></i>可建空地</span>
+            <span><i class="legend road"></i>虫怪路线</span>
+            <span><i class="legend target"></i>清障标记</span>
+            <span id="status" role="status"></span>
+          </div>
+        </div>
+        <aside class="controls" aria-label="战斗操作">
+          <div class="wave-panel">
+            <div><strong id="phase"></strong><span id="remaining"></span></div>
+            <section id="wave-preview" class="wave-preview" aria-label="来袭虫群">
+              <ul id="wave-scout"></ul>
+              <p id="armor-note" hidden></p>
+            </section>
+            <button id="start-wave" class="button primary" type="button">开始第 1 波</button>
+          </div>
+          <div id="target" class="target-panel" hidden>
+            <div class="target-heading">
+              <strong id="target-name"></strong><button id="unmark" class="text-button" type="button">取消标记</button>
+            </div>
+            <div class="health-track" aria-hidden="true"><span id="target-health"></span></div>
+            <p id="target-detail"></p>
+          </div>
+          <div id="selection" class="selection"></div>
+          <div id="tutorial" class="tutorial" hidden>
+            <strong id="tutorial-title"></strong>
+            <p id="tutorial-copy"></p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <p id="storage-warning" class="storage-warning" role="status" hidden></p>
+  </main>
+
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <div id="dialog-content"></div>
+  </dialog>
+</body>
+</html>

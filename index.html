@@ -8,11 +8,11 @@
   <link rel="canonical" href="https://tower.vocabtool.com/">
   <title>萌芽守卫 · 2D 塔防</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=2">
-  <script defer src="data.js?v=2"></script>
-  <script defer src="engine.js?v=2"></script>
-  <script defer src="graphics.js?v=2"></script>
-  <script defer src="main.js?v=2"></script>
+  <link rel="stylesheet" href="style.css?v=3">
+  <script defer src="data.js?v=3"></script>
+  <script defer src="engine.js?v=3"></script>
+  <script defer src="graphics.js?v=3"></script>
+  <script defer src="main.js?v=3"></script>
 </head>
 <body>
   <header class="site-header">
@@ -60,7 +60,10 @@
           <span id="level-number" class="level-number"></span>
           <h1 id="battle-title"></h1>
         </div>
-        <button id="pause" class="button secondary small" type="button"><span class="pause-icon" aria-hidden="true"></span>暂停</button>
+        <div class="battle-actions">
+          <button id="speed" class="button secondary small" type="button" aria-label="双倍战斗速度" aria-pressed="false">倍速 <span id="speed-value">1×</span></button>
+          <button id="pause" class="button secondary small" type="button"><span class="pause-icon" aria-hidden="true"></span>暂停</button>
+        </div>
       </div>
       <div class="hud" aria-label="战斗资源">
         <div class="stat"><span class="token gold" aria-hidden="true">●</span><div><span>金币</span><strong id="gold">260</strong></div></div>

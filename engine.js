@@ -6,7 +6,7 @@
   const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const statsFor = tower => towers[tower.type].levels[tower.level - 1];
   const sellValue = tower => Math.floor(tower.invested * 7 / 10);
-  const intermissionSeconds = 12;
+  const intermissionSeconds = 5;
 
   class SaveManager {
     constructor(storage) {
@@ -431,5 +431,5 @@
     }
   }
 
-  globalThis.SproutEngine = { GameFlow, SaveManager, statsFor, sellValue };
+  globalThis.SproutEngine = { GameFlow, SaveManager, statsFor, sellValue, intermissionSeconds };
 })();

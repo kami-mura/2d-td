@@ -2,7 +2,7 @@
 
 (() => {
   const { cols, rows, tile, towers, enemies, obstacles, levels, clearingDemo } = SproutData;
-  const { GameFlow, SaveManager, statsFor, sellValue } = SproutEngine;
+  const { GameFlow, SaveManager, statsFor, sellValue, intermissionSeconds } = SproutEngine;
   const { BattleView, towerSprite } = SproutGraphics;
   const get = id => document.getElementById(id);
   const setText = (id, text) => {
@@ -29,6 +29,7 @@
   let waveScoutHTML = "";
   let tutorialStage = 0;
   let audio = null;
+  let battleSpeed = 1;
 
   async function enableAudio() {
     try {
@@ -276,6 +277,7 @@
       setText("armor-note", notes.join(" · "));
     }
     get("pause").disabled = !run.canAct;
+    get("speed").disabled = !run.canAct;
     get("target").hidden = !mark;
     if (mark) {
       const config = obstacles[mark.type];
@@ -333,9 +335,16 @@
   on("demo", () => enterThen(() => start(clearingDemo)));
   on("levels-demo", () => enterThen(() => start(clearingDemo)));
   on("pause", showPause);
+  on("speed", () => {
+    if (!run?.canAct) return;
+    battleSpeed = battleSpeed === 1 ? 2 : 1;
+    setText("speed-value", `${battleSpeed}×`);
+    get("speed").setAttribute("aria-pressed", String(battleSpeed === 2));
+  });
   on("help", () => showDialog("help", "玩法",
     `<ol><li>点击草地，选塔并确认建造。点击已有塔可升级或出售。</li>
-     <li>手动开始首波，后续每波结束后留出 12 秒布防时间，再自动开波。</li>
+     <li>手动开始首波，后续每波结束后留出 ${intermissionSeconds} 秒布防时间，再自动开波。</li>
+     <li>点击「倍速」可在 1× 和 2× 之间切换，布防倒计时仍按正常速度走。</li>
      <li>开波前可查看虫群和每只漏怪的扣血。弯道的塔适合升级，火力盲区可以补种。</li>
      <li>点击障碍，覆盖它的塔会在战斗中优先清障。再次点击取消标记。</li>
      <li>击杀、清障和完成波次可赚金币。守完所有波次即可过关。</li></ol>`,
@@ -426,7 +435,9 @@
       if (run.ticking) {
         remainder += elapsed;
         while (remainder >= step && run.ticking) {
+          const doubleCombat = battleSpeed === 2 && run.phase === "combat";
           run.step(step);
+          if (doubleCombat && run.phase === "combat") run.step(step);
           remainder -= step;
         }
         handleEvents();

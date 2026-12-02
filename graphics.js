@@ -1,8 +1,8 @@
 "use strict";
 
 (() => {
-  const { cols, rows, tile } = SproutData;
-  const { statsFor, rangeInPixels } = SproutEngine;
+  const { cols, rows, tile, obstacles } = SproutData;
+  const { statsFor } = SproutEngine;
   const width = cols * tile;
   const height = rows * tile;
   const palettes = {
@@ -173,7 +173,7 @@
     const { x, y } = unit;
     ctx.save();
     ctx.translate(x, y);
-    ctx.scale(1 + (unit.width - 1) * 1.15, 1 + (unit.height - 1) * 1.15);
+    ellipse(ctx, 2, 12, 26, 11, "#2c45275e");
     if (unit.type === "shrub") {
       ellipse(ctx, 0, 4, 24, 16, "#36683e");
       ellipse(ctx, -12, -1, 13, 13, "#518447");
@@ -206,8 +206,8 @@
       leaf(ctx, 9, 12, 0.1, "#7ca44d", 0.6);
     }
     ctx.restore();
-    if (marked || unit.hp < unit.maxHp) {
-      unitBar(ctx, x, y - unit.height * tile / 2 + 4, unit.hp / unit.maxHp, "#ffcf7d");
+    if (marked || unit.hp < obstacles[unit.type].hp) {
+      unitBar(ctx, x, y - 28, unit.hp / obstacles[unit.type].hp, "#ffcf7d");
     }
   }
 
@@ -243,13 +243,6 @@
       ellipse(ctx, 10, 0, 14, 10, "#bf5d39");
       ellipse(ctx, 17, 0, 7, 9, "#f5b578");
       ellipse(ctx, 18, 0, 4, 5.7, "#64372d");
-    } else if (type === "feather") {
-      ctx.rotate(angle);
-      leaf(ctx, -15, -4, -0.53, "#a385c5", 1.55);
-      leaf(ctx, -13, 7, 0.52, "#9974bc", 1.4);
-      leaf(ctx, -15, 0, -0.05, "#d2aff2", 1.52);
-      ellipse(ctx, 10, -1, 6, 4, "#70518c");
-      ellipse(ctx, 10, -1, 3, 2, "#f8e7fc");
     } else {
       for (let i = 0; i < 5; i++) {
         const a = i * Math.PI * 2 / 5 - Math.PI / 2;
@@ -307,12 +300,9 @@
   }
 
   function outline(ctx, cell, color, fill = null, dashed = false) {
-    const obstacle = cell.occupant?.kind === "obstacle" ? cell.occupant : null;
-    const anchor = obstacle?.cell ?? cell;
     ctx.save();
     ctx.beginPath();
-    ctx.roundRect(anchor.col * tile + 3, anchor.row * tile + 3,
-      (obstacle?.width ?? 1) * tile - 6, (obstacle?.height ?? 1) * tile - 6, 10);
+    ctx.roundRect(cell.col * tile + 3, cell.row * tile + 3, tile - 6, tile - 6, 10);
     if (fill) { ctx.fillStyle = fill; ctx.fill(); }
     ctx.lineWidth = 2.5;
     ctx.strokeStyle = color;
@@ -334,9 +324,9 @@
       if (!unit) return;
       if (type === "impact") this.effects.push({ x: unit.x, y: unit.y, time: 0, duration: 0.3,
         radius: shot.splash ?? (shot.type === "frost" ? 24 : 13),
-        color: { seed: "#fff0a4", fruit: "#ffb369", frost: "#c4f4ff", feather: "#edd3ff" }[shot.type] });
+        color: { seed: "#fff0a4", fruit: "#ffb369", frost: "#c4f4ff" }[shot.type] });
       if (type === "kill" || type === "clear") this.effects.push({ x: unit.x, y: unit.y - 15, time: 0,
-        duration: 1.2, text: type === "clear" ? `+${gold} 金币` : `+${gold}` });
+        duration: 1.2, text: type === "clear" ? `+${obstacles[unit.type].gold} 金币` : `+${gold}` });
     }
 
     draw(run, { selected, hover, range, hint }, dt) {
@@ -344,28 +334,22 @@
       this.time += dt;
       ctx.drawImage(this.ground, 0, 0);
       const mark = run.map.mark;
-      const obstacles = run.map.obstacles.filter(unit => unit.alive);
-      for (const unit of obstacles) {
-        if (unit.cells.length > 1) outline(ctx, unit.cell, "#536e4b99");
-      }
-      if (hover && hover !== selected && (!mark || hover.occupant !== mark) && run.canAct) outline(ctx, hover, "#fffcdb9c", "#fff7cd20");
-      if (hint && hint !== selected && (!mark || hint.occupant !== mark)) outline(ctx, hint, "#fff1a8", "#fff19a25", true);
-      if (selected && (!mark || selected.occupant !== mark)) outline(ctx, selected, "#ffe89b", "#ffefaf38");
+      if (hover && hover !== selected && hover !== mark?.cell && run.canAct) outline(ctx, hover, "#fffcdb9c", "#fff7cd20");
+      if (hint && hint !== selected && hint !== mark?.cell) outline(ctx, hint, "#fff1a8", "#fff19a25", true);
+      if (selected && selected !== mark?.cell) outline(ctx, selected, "#ffe89b", "#ffefaf38");
       if (selected && range) {
-        const reach = rangeInPixels(range);
         ctx.fillStyle = "#efffc132";
         ctx.strokeStyle = "#f3ffb8af";
         ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.roundRect(selected.col * tile - reach, selected.row * tile - reach,
-          tile + reach * 2, tile + reach * 2, reach);
+        ctx.arc(selected.col * tile + 32, selected.row * tile + 32, range, 0, Math.PI * 2);
         ctx.fill(); ctx.stroke();
       }
       if (mark) outline(ctx, mark.cell, "#ffe2a1", "#ee824c55", true);
       portal(ctx, run.map.points[0].x, run.map.points[0].y);
       const end = run.map.points.at(-1);
       base(ctx, end.x, end.y, run.hp, this.time);
-      const units = [...obstacles, ...run.towers, ...run.wave.enemies.filter(e => e.alive)];
+      const units = [...run.map.obstacles.filter(o => o.alive), ...run.towers, ...run.wave.enemies.filter(e => e.alive)];
       units.sort((a, b) => a.y - b.y);
       for (const unit of units) {
         if (unit.kind === "tower") {
@@ -379,11 +363,10 @@
         else drawObstacle(ctx, unit, unit === mark);
       }
       for (const shot of run.combat.shots) {
-        const color = { seed: "#ffdc77", fruit: "#ff965a", frost: "#b6f2fc", feather: "#d7b5f7" }[shot.type];
+        const color = { seed: "#ffdc77", fruit: "#ff965a", frost: "#b6f2fc" }[shot.type];
         const angle = Math.atan2(shot.target.y - shot.y, shot.target.x - shot.x);
         ellipse(ctx, shot.x - 5 * Math.cos(angle), shot.y - 5 * Math.sin(angle), 10, 3, color + "70", angle);
-        ellipse(ctx, shot.x, shot.y, shot.type === "fruit" || shot.type === "feather" ? 6 : 4,
-          shot.type === "feather" ? 2.5 : 4, color, angle);
+        ellipse(ctx, shot.x, shot.y, shot.type === "fruit" ? 6 : 4, 4, color, angle);
       }
       for (const effect of this.effects) {
         effect.time += dt;

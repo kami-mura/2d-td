@@ -6,6 +6,7 @@
   const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const statsFor = tower => towers[tower.type].levels[tower.level - 1];
   const sellValue = tower => Math.floor(tower.invested * 7 / 10);
+  const intermissionSeconds = 12;
 
   class SaveManager {
     constructor(storage) {
@@ -246,7 +247,7 @@
         if (enemy.progress < run.map.length) continue;
         enemy.alive = false;
         run.hp = Math.max(0, run.hp - config.leak);
-        run.emit("leak", { unit: enemy, text: `虫怪抵达树苗 · −${config.leak} 生命` });
+        run.emit("leak", { unit: enemy, text: `${config.name}抵达树苗 · −${config.leak} 生命` });
         if (run.hp === 0) {
           run.finish(false);
           return;
@@ -345,8 +346,9 @@
       this.towers = [];
       this.events = [];
       this.phase = "prepare";
+      this.nextWaveIn = null;
       this.gold = 260;
-      this.hp = 10;
+      this.hp = config.baseHp;
       this.score = 0;
       this.stars = 0;
       this.lastCleared = null;
@@ -360,6 +362,10 @@
       return this.phase === "prepare" || this.phase === "combat";
     }
 
+    get ticking() {
+      return this.phase === "combat" || (this.phase === "prepare" && this.nextWaveIn !== null);
+    }
+
     get coverage() {
       return this.towers.filter(tower => this.map.coveredBy(tower)).length;
     }
@@ -371,8 +377,9 @@
     startWave() {
       if (this.phase !== "prepare") return false;
       this.wave.start();
+      this.nextWaveIn = null;
       this.phase = "combat";
-      this.emit("wave");
+      this.emit("wave", { text: `第 ${this.wave.index} 波开始` });
       return true;
     }
 
@@ -390,6 +397,11 @@
     }
 
     step(dt) {
+      if (this.phase === "prepare" && this.nextWaveIn !== null) {
+        this.nextWaveIn = Math.max(0, this.nextWaveIn - dt);
+        if (this.nextWaveIn <= 1e-9) this.startWave();
+        return;
+      }
       if (this.phase !== "combat") return;
       this.wave.step(dt, this.map);
       this.combat.step(dt);
@@ -402,6 +414,7 @@
         this.finish(true);
       } else {
         this.phase = "prepare";
+        this.nextWaveIn = intermissionSeconds;
         this.emit("complete", { text: `本波结束 · +${gold} 金币 · +100 分` });
       }
     }
@@ -410,8 +423,9 @@
       this.phase = "result";
       this.win = win;
       if (win) {
-        this.stars = this.hp === 10 ? 3 : this.hp >= 6 ? 2 : 1;
-        this.score += this.hp * 100;
+        const healthRatio = this.hp / this.config.baseHp;
+        this.stars = healthRatio === 1 ? 3 : healthRatio >= 0.6 ? 2 : 1;
+        this.score += Math.round(healthRatio * 1000);
       }
       this.emit("result");
     }

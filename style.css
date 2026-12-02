@@ -125,6 +125,7 @@ h1, h2, p { margin-block-start: 0; }
 .tower-choice small { display: block; font-size: .76rem; color: #647255; }
 .tower-choice > strong { margin-left: auto; color: #866027; font-size: .88rem; }
 .tower-spec { margin-bottom: 9px !important; }
+.selection .upgrade-details { margin-bottom: 9px; padding: 6px 8px; border-radius: 6px; background: #ebeddd; font-size: .82rem; }
 .tower-actions { display: grid; gap: 7px; }
 .price-note { margin-top: 5px !important; }
 .tutorial { border-top: 1px solid #dce0cb; background: #edf0e1; }

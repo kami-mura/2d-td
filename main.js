@@ -94,7 +94,7 @@
       return `<article class="level-card ${unlocked ? "" : "locked"}">
         <canvas class="level-image" data-preview="${config.id}" width="1024" height="576" aria-hidden="true"></canvas>
         <div class="level-body">
-          <div class="level-id">第 ${config.id} 关 · ${config.waves.length} 波</div>
+          <div class="level-id">第 ${config.id} 关 · ${config.waves.length} 波 · ${config.baseHp} 生命</div>
           <h2>${config.name}</h2><p>${config.description}</p>
           <div class="record"><span class="stars" aria-label="最好 ${bestStars} 星">${stars(bestStars)}</span><span>最高分 ${number.format(bestWinScore)}</span></div>
           <button class="button ${unlocked ? "primary" : "secondary"}" data-level="${config.id}" ${unlocked ? "" : "disabled"} type="button">
@@ -162,7 +162,7 @@
     if (next) actions.push(["next", "进入下一关", true]);
     showDialog("result", run.win ? "守护成功" : "树苗失守",
       `<div class="stars result-stars" aria-label="${run.stars} 星">${stars(run.stars)}</div>
-       <p class="result-line">得分 <strong>${number.format(run.score)}</strong>　树苗生命 <strong>${run.hp} / 10</strong></p>
+       <p class="result-line">得分 <strong>${number.format(run.score)}</strong>　树苗生命 <strong>${run.hp} / ${run.config.baseHp}</strong></p>
        ${next ? `<p>已开放${next.name}。</p>` : ""}`, actions);
   }
 
@@ -198,9 +198,14 @@
       const type = towers[unit.type];
       const stats = statsFor(unit);
       const next = type.levels[unit.level];
+      const changes = next ? [`伤害 ${stats.damage} → ${next.damage}`] : [];
+      if (next && next.range !== stats.range) changes.push(`射程 ${stats.range} → ${next.range}`);
+      if (next?.splash) changes.push(`溅射 ${stats.splash} → ${next.splash}`);
+      if (next?.slow) changes.push(`减速 ${Math.round(stats.slow * 100)}% → ${Math.round(next.slow * 100)}%`);
       html = `<h2>${type.name} · ${unit.level} 级</h2>
         <p class="tower-spec">伤害 ${stats.damage} · 射程 ${stats.range}<br>间隔 ${type.interval} 秒
         ${stats.splash ? ` · 溅射 ${stats.splash}` : stats.slow ? ` · 减速 ${Math.round(stats.slow * 100)}%` : ""}</p>
+        ${next ? `<p class="upgrade-details"><strong>升级预览</strong> ${changes.join(" · ")}<br>再种同款需 ${type.levels[0].cost} 金币，可覆盖另一个位置。</p>` : ""}
         <div class="tower-actions">
           <button data-command="upgrade" type="button" class="button primary small" ${next && run.gold >= next.cost ? "" : "disabled"}>
             ${next ? `升级 · ${next.cost} 金币` : "已满级"}
@@ -240,21 +245,25 @@
     const mark = run.map.mark;
     const combat = run.phase === "combat";
     const phaseBeforePause = run.phase === "pause" ? run.previousPhase : run.phase;
+    const countdown = phaseBeforePause === "prepare" && run.nextWaveIn !== null;
     const activeWave = Math.min(total, wave + (phaseBeforePause === "prepare" ? 1 : 0));
     setText("wave", `${Math.max(1, activeWave)} / ${total}`);
     setText("gold", run.gold);
-    setText("hp", run.hp);
+    setText("hp", `${run.hp} / ${run.config.baseHp}`);
     setText("score", number.format(run.score));
-    setText("phase", { prepare: "准备阶段", combat: "战斗中", pause: "已暂停", result: "本局结束" }[run.phase]);
-    setText("remaining", combat ? `剩余 ${run.wave.queue.length + run.wave.enemies.length} 只` : "");
+    setText("phase", { prepare: countdown ? `第 ${activeWave} 波即将开始` : "准备阶段",
+      combat: "战斗中", pause: "已暂停", result: "本局结束" }[run.phase]);
+    setText("remaining", countdown ? `${Math.ceil(run.nextWaveIn)} 秒` :
+      combat ? `剩余 ${run.wave.queue.length + run.wave.enemies.length} 只` : "");
     const startButton = get("start-wave");
+    startButton.hidden = countdown || run.phase === "result";
     startButton.disabled = run.phase !== "prepare";
     setText("start-wave", combat ? "本波进行中" : `开始第 ${Math.max(1, activeWave)} 波`);
     get("wave-preview").hidden = run.config.demo || phaseBeforePause !== "prepare";
     if (!get("wave-preview").hidden) {
       const counts = run.config.waves[wave];
       const preview = Object.entries(enemies)
-        .map(([type, enemy], i) => counts[i] ? `<li class="${type}">${enemy.name} ×${counts[i]}</li>` : "")
+        .map(([type, enemy], i) => counts[i] ? `<li class="${type}">${enemy.name} ×${counts[i]} · 漏怪扣 ${enemy.leak}</li>` : "")
         .join("");
       if (preview !== waveScoutHTML) {
         waveScoutHTML = preview;
@@ -299,6 +308,7 @@
       view.addEffect(event);
       if (event.text) setText("status", event.text);
       sound(event.type);
+      if (event.type === "wave" && tutorialStage === 1 && run.map.mark && run.coverage > 0) tutorialStage = 2;
       if (event.type === "build" && tutorialStage === 0) tutorialStage = 1;
       if (event.type === "build" && tutorialStage === 3 && event.unit.cell === run.lastCleared) tutorialStage = 4;
       if (event.type === "upgrade" && tutorialStage === 4) tutorialStage = 5;
@@ -325,7 +335,8 @@
   on("pause", showPause);
   on("help", () => showDialog("help", "玩法",
     `<ol><li>点击草地，选塔并确认建造。点击已有塔可升级或出售。</li>
-     <li>开波前可以查看虫群。用爆果炮对付成群的疾行虫，用种子花对付抵抗爆炸的甲壳虫。</li>
+     <li>手动开始首波，后续每波结束后留出 12 秒布防时间，再自动开波。</li>
+     <li>开波前可查看虫群和每只漏怪的扣血。弯道的塔适合升级，火力盲区可以补种。</li>
      <li>点击障碍，覆盖它的塔会在战斗中优先清障。再次点击取消标记。</li>
      <li>击杀、清障和完成波次可赚金币。守完所有波次即可过关。</li></ol>`,
     [["close", "关闭", true]]));
@@ -349,8 +360,6 @@
   });
   on("start-wave", () => {
     if (!run.startWave()) return;
-    if (tutorialStage === 1 && run.map.mark && run.coverage > 0) tutorialStage = 2;
-    setText("status", "");
     handleEvents();
     render();
   });
@@ -414,10 +423,9 @@
     const elapsed = last === null || document.hidden ? 0 : Math.min((now - last) / 1000, 0.1);
     last = now;
     if (screen === "battle" && run) {
-      const playing = run.phase === "combat";
-      if (playing) {
+      if (run.ticking) {
         remainder += elapsed;
-        while (remainder >= step && run.phase === "combat") {
+        while (remainder >= step && run.ticking) {
           run.step(step);
           remainder -= step;
         }

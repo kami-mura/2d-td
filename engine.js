@@ -4,6 +4,12 @@
   const { towers, enemies, obstacles, levels, cols, rows, tile } = SproutData;
   const center = value => value * tile + tile / 2;
   const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const rangeInPixels = range => range * tile;
+  function inRange(tower, target, range) {
+    const dx = Math.max(0, Math.abs(tower.x - target.x) - (1 + (target.width ?? 0)) * tile / 2);
+    const dy = Math.max(0, Math.abs(tower.y - target.y) - (1 + (target.height ?? 0)) * tile / 2);
+    return Math.hypot(dx, dy) <= rangeInPixels(range);
+  }
   const statsFor = tower => towers[tower.type].levels[tower.level - 1];
   const sellValue = tower => Math.floor(tower.invested * 7 / 10);
   const intermissionSeconds = 5;
@@ -143,7 +149,7 @@
     }
 
     coveredBy(tower) {
-      return this.mark !== null && distance(tower, this.mark) <= statsFor(tower).range;
+      return this.mark !== null && inRange(tower, this.mark, statsFor(tower).range);
     }
 
     release(unit) {
@@ -282,7 +288,7 @@
         let target = run.map.coveredBy(tower) ? run.map.mark : null;
         if (!target) {
           for (const enemy of run.wave.enemies) {
-            if (enemy.alive && distance(tower, enemy) <= stats.range && (!target || enemy.progress > target.progress)) {
+            if (enemy.alive && inRange(tower, enemy, stats.range) && (!target || enemy.progress > target.progress)) {
               target = enemy;
             }
           }
@@ -369,7 +375,7 @@
       this.events = [];
       this.phase = "prepare";
       this.nextWaveIn = null;
-      this.gold = 260;
+      this.gold = config.startGold;
       this.hp = config.baseHp;
       this.score = 0;
       this.stars = 0;
@@ -453,5 +459,5 @@
     }
   }
 
-  globalThis.SproutEngine = { GameFlow, SaveManager, statsFor, sellValue, intermissionSeconds };
+  globalThis.SproutEngine = { GameFlow, SaveManager, statsFor, sellValue, intermissionSeconds, rangeInPixels };
 })();

@@ -201,11 +201,11 @@
       const basic = type.levels[0];
       const next = type.levels[unit.level];
       const changes = next ? [`伤害 ${stats.damage} → ${next.damage}（+${next.damage - stats.damage}）`] : [];
-      if (next && next.range !== stats.range) changes.push(`射程 ${stats.range} → ${next.range}`);
+      if (next && next.range !== stats.range) changes.push(`射程 ${stats.range} → ${next.range} 格`);
       if (next?.splash) changes.push(`溅射 ${stats.splash} → ${next.splash}`);
       if (next?.slow) changes.push(`减速 ${Math.round(stats.slow * 100)}% → ${Math.round(next.slow * 100)}%`);
       html = `<h2>${type.name} · ${unit.level} 级</h2>
-        <p class="tower-spec">伤害 ${stats.damage} · 射程 ${stats.range}<br>间隔 ${type.interval} 秒
+        <p class="tower-spec">伤害 ${stats.damage} · 射程 ${stats.range} 格<br>间隔 ${type.interval} 秒
         ${stats.splash ? ` · 溅射 ${stats.splash}` : stats.slow ? ` · 减速 ${Math.round(stats.slow * 100)}%` : ""}</p>
         ${next ? `<p class="upgrade-details"><strong>升级预览</strong> ${changes.join(" · ")}<br>再种同款增加 ${basic.damage} 点单次伤害，需 ${basic.cost} 金币和一块空地。</p>` : ""}
         <div class="tower-actions">
@@ -227,7 +227,7 @@
             <canvas width="64" height="64" aria-hidden="true"></canvas>
             <span><b>${tower.name}</b><small>${tower.description}</small></span><strong>${tower.levels[0].cost}</strong>
           </button>`).join("")}</div>
-        <p class="tower-spec">伤害 ${damage} · 射程 ${range}</p>
+        <p class="tower-spec">伤害 ${damage} · 射程 ${range} 格</p>
         <button data-command="build" type="button" class="button primary small" ${run.gold < cost ? "disabled" : ""}>确认建造 · ${cost} 金币</button>
         ${run.gold < cost ? '<p class="price-note">金币不足</p>' : ""}`;
     }
@@ -345,7 +345,7 @@
     `<ol><li>点击草地，选塔并确认建造。点击已有塔可升级或出售。</li>
      <li>手动开始首波，后续每波结束后留出 ${intermissionSeconds} 秒布防时间，再自动开波。</li>
      <li>点击「倍速」可在 1× 和 2× 之间切换，布防倒计时仍按正常速度走。</li>
-     <li>开波前可查看虫群和每只漏怪的扣血。弯道的塔适合升级，火力盲区可以补种。</li>
+     <li>射程从植物格边缘计算，升级能增加射程。飞羽花可以从远处攻击单个目标。</li>
      <li>点障碍任意一格即可标记，覆盖它的塔会优先清障。摧毁后会腾出它占用的全部格子。</li>
      <li>击杀、清障和完成波次可赚金币。守完所有波次即可过关。</li></ol>`,
     [["close", "关闭", true]]));

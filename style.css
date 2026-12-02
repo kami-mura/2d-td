@@ -175,7 +175,7 @@ dialog ol { padding-left: 22px; }
   .stat strong { font-size: 1.12rem; }
   .token { width: 24px; height: 24px; font-size: 14px; }
   .level-cards { grid-template-columns: 1fr; }
-  .shop { grid-template-columns: repeat(3,minmax(0, 1fr)); }
+  .shop { grid-template-columns: repeat(2,minmax(0, 1fr)); }
   .tower-choice { flex-wrap: wrap; justify-content: center; text-align: center; }
   .tower-choice canvas { width: 30px; height: 30px; }
   .tower-choice > strong { margin-inline: auto; }

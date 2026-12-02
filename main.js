@@ -198,15 +198,16 @@
     } else if (unit?.kind === "tower") {
       const type = towers[unit.type];
       const stats = statsFor(unit);
+      const basic = type.levels[0];
       const next = type.levels[unit.level];
-      const changes = next ? [`伤害 ${stats.damage} → ${next.damage}`] : [];
+      const changes = next ? [`伤害 ${stats.damage} → ${next.damage}（+${next.damage - stats.damage}）`] : [];
       if (next && next.range !== stats.range) changes.push(`射程 ${stats.range} → ${next.range}`);
       if (next?.splash) changes.push(`溅射 ${stats.splash} → ${next.splash}`);
       if (next?.slow) changes.push(`减速 ${Math.round(stats.slow * 100)}% → ${Math.round(next.slow * 100)}%`);
       html = `<h2>${type.name} · ${unit.level} 级</h2>
         <p class="tower-spec">伤害 ${stats.damage} · 射程 ${stats.range}<br>间隔 ${type.interval} 秒
         ${stats.splash ? ` · 溅射 ${stats.splash}` : stats.slow ? ` · 减速 ${Math.round(stats.slow * 100)}%` : ""}</p>
-        ${next ? `<p class="upgrade-details"><strong>升级预览</strong> ${changes.join(" · ")}<br>再种同款需 ${type.levels[0].cost} 金币，可覆盖另一个位置。</p>` : ""}
+        ${next ? `<p class="upgrade-details"><strong>升级预览</strong> ${changes.join(" · ")}<br>再种同款增加 ${basic.damage} 点单次伤害，需 ${basic.cost} 金币和一块空地。</p>` : ""}
         <div class="tower-actions">
           <button data-command="upgrade" type="button" class="button primary small" ${next && run.gold >= next.cost ? "" : "disabled"}>
             ${next ? `升级 · ${next.cost} 金币` : "已满级"}

@@ -3,11 +3,11 @@
 (() => {
   const towers = {
     seed: { name: "种子花", description: "稳定的单体输出", color: "#f6bb53", interval: 0.65,
-      levels: [{ cost: 100, damage: 12, range: 150 }, { cost: 90, damage: 22, range: 160 }, { cost: 145, damage: 38, range: 170 }] },
+      levels: [{ cost: 100, damage: 12, range: 150 }, { cost: 90, damage: 26, range: 160 }, { cost: 145, damage: 45, range: 170 }] },
     fruit: { name: "爆果炮", description: "爆炸波及附近同类目标", color: "#f4814e", interval: 1.5,
-      levels: [{ cost: 160, damage: 30, range: 160, splash: 60 }, { cost: 145, damage: 54, range: 160, splash: 70 }, { cost: 215, damage: 90, range: 160, splash: 80 }] },
+      levels: [{ cost: 160, damage: 30, range: 160, splash: 60 }, { cost: 145, damage: 64, range: 160, splash: 70 }, { cost: 215, damage: 108, range: 160, splash: 80 }] },
     frost: { name: "冰晶花", description: "降低敌人的移动速度", color: "#83cee9", interval: 0.9,
-      levels: [{ cost: 120, damage: 4, range: 140, slow: 0.30 }, { cost: 95, damage: 7, range: 150, slow: 0.40 }, { cost: 145, damage: 12, range: 160, slow: 0.50 }] }
+      levels: [{ cost: 120, damage: 4, range: 140, slow: 0.30 }, { cost: 95, damage: 9, range: 150, slow: 0.40 }, { cost: 145, damage: 15, range: 160, slow: 0.50 }] }
   };
   const enemies = {
     grub: { name: "青虫怪", hp: 40, speed: 55, gold: 12, score: 10, leak: 1 },

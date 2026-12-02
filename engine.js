@@ -94,13 +94,32 @@
       }
       for (const [col, row] of config.decor) this.cell(col, row).terrain = "decor";
       this.obstacles = Object.entries(config.obstacles).flatMap(([type, positions]) =>
-        positions.map(([col, row]) => {
-          const cell = this.cell(col, row);
-          const obstacle = { kind: "obstacle", type, cell, x: center(col), y: center(row), hp: obstacles[type].hp, alive: true };
-          cell.occupant = obstacle;
-          return obstacle;
-        }));
+        positions.map(([col, row, width = 1, height = 1]) => this.placeObstacle(type, col, row, width, height)));
       this.mark = null;
+    }
+
+    placeObstacle(type, col, row, width, height) {
+      const cells = [];
+      for (let dy = 0; dy < height; dy++) {
+        for (let dx = 0; dx < width; dx++) {
+          const cell = this.cell(col + dx, row + dy);
+          if (!cell || cell.terrain !== "grass" || cell.occupant) {
+            throw new Error(`障碍占用无效格子 ${col + dx},${row + dy}`);
+          }
+          cells.push(cell);
+        }
+      }
+      const config = obstacles[type];
+      const extra = cells.length - 1;
+      const maxHp = Math.round(config.hp * (1 + extra * 0.35));
+      const obstacle = {
+        kind: "obstacle", type, name: extra ? `大型${config.name}` : config.name,
+        cell: cells[0], cells, width, height, x: center(col + (width - 1) / 2), y: center(row + (height - 1) / 2),
+        hp: maxHp, maxHp, alive: true,
+        gold: Math.round(config.gold * (1 + extra * 0.2)), score: Math.round(config.score * (1 + extra * 0.2))
+      };
+      for (const cell of cells) cell.occupant = obstacle;
+      return obstacle;
     }
 
     cell(col, row) {
@@ -128,7 +147,9 @@
     }
 
     release(unit) {
-      if (unit.cell.occupant === unit) unit.cell.occupant = null;
+      for (const cell of unit.cells ?? [unit.cell]) {
+        if (cell.occupant === unit) cell.occupant = null;
+      }
     }
   }
 
@@ -321,15 +342,16 @@
         return;
       }
       unit.alive = false;
-      const config = unit.kind === "obstacle" ? obstacles[unit.type] : enemies[unit.type];
+      const config = unit.kind === "obstacle" ? unit : enemies[unit.type];
       const gold = unit.kind === "enemy" && !run.config.demo ? Math.floor(config.gold * 0.85) : config.gold;
       run.gold += gold;
       run.score += config.score;
       if (unit.kind === "obstacle") {
         run.map.release(unit);
         if (run.map.mark === unit) run.map.requestMark(null);
-        run.lastCleared = unit.cell;
-        run.emit("clear", { unit, text: `${config.name}已清除 · +${config.gold} 金币 · +${config.score} 分` });
+        run.lastCleared = unit;
+        const released = unit.cells.length > 1 ? ` · 释放 ${unit.cells.length} 格` : "";
+        run.emit("clear", { unit, gold, text: `${unit.name}已清除 · +${gold} 金币 · +${unit.score} 分${released}` });
       } else {
         run.emit("kill", { unit, gold });
       }

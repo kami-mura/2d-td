@@ -1,7 +1,7 @@
 "use strict";
 
 (() => {
-  const { cols, rows, tile, obstacles } = SproutData;
+  const { cols, rows, tile } = SproutData;
   const { statsFor } = SproutEngine;
   const width = cols * tile;
   const height = rows * tile;
@@ -173,6 +173,7 @@
     const { x, y } = unit;
     ctx.save();
     ctx.translate(x, y);
+    ctx.scale(1 + (unit.width - 1) * 1.15, 1 + (unit.height - 1) * 1.15);
     ellipse(ctx, 2, 12, 26, 11, "#2c45275e");
     if (unit.type === "shrub") {
       ellipse(ctx, 0, 4, 24, 16, "#36683e");
@@ -206,8 +207,8 @@
       leaf(ctx, 9, 12, 0.1, "#7ca44d", 0.6);
     }
     ctx.restore();
-    if (marked || unit.hp < obstacles[unit.type].hp) {
-      unitBar(ctx, x, y - 28, unit.hp / obstacles[unit.type].hp, "#ffcf7d");
+    if (marked || unit.hp < unit.maxHp) {
+      unitBar(ctx, x, y - unit.height * tile / 2 + 4, unit.hp / unit.maxHp, "#ffcf7d");
     }
   }
 
@@ -300,9 +301,12 @@
   }
 
   function outline(ctx, cell, color, fill = null, dashed = false) {
+    const obstacle = cell.occupant?.kind === "obstacle" ? cell.occupant : null;
+    const anchor = obstacle?.cell ?? cell;
     ctx.save();
     ctx.beginPath();
-    ctx.roundRect(cell.col * tile + 3, cell.row * tile + 3, tile - 6, tile - 6, 10);
+    ctx.roundRect(anchor.col * tile + 3, anchor.row * tile + 3,
+      (obstacle?.width ?? 1) * tile - 6, (obstacle?.height ?? 1) * tile - 6, 10);
     if (fill) { ctx.fillStyle = fill; ctx.fill(); }
     ctx.lineWidth = 2.5;
     ctx.strokeStyle = color;
@@ -326,7 +330,7 @@
         radius: shot.splash ?? (shot.type === "frost" ? 24 : 13),
         color: { seed: "#fff0a4", fruit: "#ffb369", frost: "#c4f4ff" }[shot.type] });
       if (type === "kill" || type === "clear") this.effects.push({ x: unit.x, y: unit.y - 15, time: 0,
-        duration: 1.2, text: type === "clear" ? `+${obstacles[unit.type].gold} 金币` : `+${gold}` });
+        duration: 1.2, text: type === "clear" ? `+${gold} 金币` : `+${gold}` });
     }
 
     draw(run, { selected, hover, range, hint }, dt) {
@@ -334,9 +338,13 @@
       this.time += dt;
       ctx.drawImage(this.ground, 0, 0);
       const mark = run.map.mark;
-      if (hover && hover !== selected && hover !== mark?.cell && run.canAct) outline(ctx, hover, "#fffcdb9c", "#fff7cd20");
-      if (hint && hint !== selected && hint !== mark?.cell) outline(ctx, hint, "#fff1a8", "#fff19a25", true);
-      if (selected && selected !== mark?.cell) outline(ctx, selected, "#ffe89b", "#ffefaf38");
+      const obstacles = run.map.obstacles.filter(unit => unit.alive);
+      for (const unit of obstacles) {
+        if (unit.cells.length > 1) outline(ctx, unit.cell, "#50603f80", "#343b2526");
+      }
+      if (hover && hover !== selected && (!mark || hover.occupant !== mark) && run.canAct) outline(ctx, hover, "#fffcdb9c", "#fff7cd20");
+      if (hint && hint !== selected && (!mark || hint.occupant !== mark)) outline(ctx, hint, "#fff1a8", "#fff19a25", true);
+      if (selected && (!mark || selected.occupant !== mark)) outline(ctx, selected, "#ffe89b", "#ffefaf38");
       if (selected && range) {
         ctx.fillStyle = "#efffc132";
         ctx.strokeStyle = "#f3ffb8af";
@@ -349,7 +357,7 @@
       portal(ctx, run.map.points[0].x, run.map.points[0].y);
       const end = run.map.points.at(-1);
       base(ctx, end.x, end.y, run.hp, this.time);
-      const units = [...run.map.obstacles.filter(o => o.alive), ...run.towers, ...run.wave.enemies.filter(e => e.alive)];
+      const units = [...obstacles, ...run.towers, ...run.wave.enemies.filter(e => e.alive)];
       units.sort((a, b) => a.y - b.y);
       for (const unit of units) {
         if (unit.kind === "tower") {
